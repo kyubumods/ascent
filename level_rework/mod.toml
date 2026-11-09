@@ -1,0 +1,11 @@
+id = "level_rework"
+name = "Level rework"
+version = "0.1.1"
+authors = ["Penchev"]
+kyubu = "^1.1"
+gate = true
+sides = ["client", "server"]
+description = "The progression system reworked to be capped to levels 1 to 100"
+
+[native]
+common = "bin/level_rework.dll"

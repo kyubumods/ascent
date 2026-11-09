@@ -1,0 +1,460 @@
+# Symbols defined by this mod. Names must start with "level_rework:".
+build = "cube-0x51EA955E"
+
+# The eight compares of the +p roll in region_generate (task 5.2): the mod patches each immediate to the mod level where vanilla's threshold falls.
+
+[[symbol]]
+name = "level_rework:plus_cmp_dungeon_5"
+address = 0x5DAF3E
+signature = "83 F8 05 7D ??"
+convention = "cdecl"
+status = "candidate"
+notes = "`cmp eax, 5; jge` of the +p roll in region_generate (0x5DA280), the dungeon copy: eax is the stored area level. The mod writes its own threshold into the immediate (task 5.2)"
+
+[[symbol]]
+name = "level_rework:plus_cmp_dungeon_10"
+address = 0x5DAF52
+signature = "83 F8 0A 7D ??"
+convention = "cdecl"
+status = "candidate"
+notes = "`cmp eax, 10; jge` of the +p roll in region_generate (0x5DA280), the dungeon copy: eax is the stored area level. The mod writes its own threshold into the immediate (task 5.2)"
+
+[[symbol]]
+name = "level_rework:plus_cmp_dungeon_15"
+address = 0x5DAF75
+signature = "83 F8 0F 7D ??"
+convention = "cdecl"
+status = "candidate"
+notes = "`cmp eax, 15; jge` of the +p roll in region_generate (0x5DA280), the dungeon copy: eax is the stored area level. The mod writes its own threshold into the immediate (task 5.2)"
+
+[[symbol]]
+name = "level_rework:plus_cmp_dungeon_19"
+address = 0x5DAF91
+signature = "83 F8 13 7D ??"
+convention = "cdecl"
+status = "candidate"
+notes = "`cmp eax, 19; jge` of the +p roll in region_generate (0x5DA280), the dungeon copy: eax is the stored area level. The mod writes its own threshold into the immediate (task 5.2)"
+
+[[symbol]]
+name = "level_rework:plus_cmp_mission_5"
+address = 0x5DB3D9
+signature = "83 F8 05 7D ??"
+convention = "cdecl"
+status = "candidate"
+notes = "`cmp eax, 5; jge` of the +p roll in region_generate (0x5DA280), the mission copy: eax is the stored area level. The mod writes its own threshold into the immediate (task 5.2)"
+
+[[symbol]]
+name = "level_rework:plus_cmp_mission_10"
+address = 0x5DB3EB
+signature = "83 F8 0A 7D ??"
+convention = "cdecl"
+status = "candidate"
+notes = "`cmp eax, 10; jge` of the +p roll in region_generate (0x5DA280), the mission copy: eax is the stored area level. The mod writes its own threshold into the immediate (task 5.2)"
+
+[[symbol]]
+name = "level_rework:plus_cmp_mission_15"
+address = 0x5DB400
+signature = "83 F8 0F 7D ??"
+convention = "cdecl"
+status = "candidate"
+notes = "`cmp eax, 15; jge` of the +p roll in region_generate (0x5DA280), the mission copy: eax is the stored area level. The mod writes its own threshold into the immediate (task 5.2)"
+
+[[symbol]]
+name = "level_rework:plus_cmp_mission_19"
+address = 0x5DB418
+signature = "83 F8 13 7D ??"
+convention = "cdecl"
+status = "candidate"
+notes = "`cmp eax, 19; jge` of the +p roll in region_generate (0x5DA280), the mission copy: eax is the stored area level. The mod writes its own threshold into the immediate (task 5.2)"
+
+# The pet sites (task 4.5, M13). The pet is a whole ItemData in the owner's Creature at +0x1020 (type 0x13, XP in `modifier` at +0x1024, level at +0x1030). Its summon needs no hook: see the pets section of main.cpp.
+
+[[symbol]]
+name = "level_rework:pet_box_level_site"
+address = 0x4A2E3B
+signature = "50 8D 85 70 FD FF FF 68 80 28 70 00"
+convention = "cdecl"
+status = "candidate"
+notes = "item_tooltip (0x4A28C0), the pet branch (type 0x13): EAX = the item's stored level (movzx word [ebx+0x10]) just before it is pushed as the number of the level line. A mid hook clamps EAX to 1-100 (task 4.5)"
+
+[[symbol]]
+name = "level_rework:pet_box_compare_site"
+address = 0x4A2E92
+signature = "3B C6 8B B5 18 FE FF FF 7E 50"
+convention = "cdecl"
+status = "candidate"
+notes = "item_tooltip, the red tint test: `cmp eax, esi; jle` with EAX = item_power(item) and ESI = creature_power(the player), EBX = the item. For a pet item (type 0x13) a mid hook puts the pet's clamped level in EAX (task 4.5); the displaced cmp then runs on it"
+
+# The creature-level callers of the item generators (task 6.2, M8): the mod converts the level argument with item_level(N) only when the
+# generator returns to one of these addresses. Each symbol is the instruction after the `call`; its signature is the bytes there.
+
+[[symbol]]
+name = "level_rework:item_site_kill_drop_a"
+address = 0x59B4AE
+signature = "EB 19 E8 ?? ?? ?? ?? 8B 8D 90 FE FF FF"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of item_generate in the kill drop (0x59B180): the level is the victim's level less one, plus a coin flip (task 6.2)"
+
+[[symbol]]
+name = "level_rework:item_site_kill_drop_b"
+address = 0x59B4C9
+signature = "6A 01 51 8D 8D 9C FE FF FF"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of item_generate_alt in the kill drop (0x59B180), the twin of item_site_kill_drop_a (task 6.2)"
+
+[[symbol]]
+name = "level_rework:item_site_spawn_loot_a"
+address = 0x5D982F
+signature = "50 8D 8B 6C 0F 00 00 E8"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of item_generate in the spawn builder (0x5D9460): the first item of a new Spawn's loot, level = Spawn +0x34 (task 6.2)"
+
+[[symbol]]
+name = "level_rework:item_site_spawn_loot_b"
+address = 0x5D988B
+signature = "50 8D 8B 6C 0F 00 00 E8"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of item_generate_alt in the spawn builder (0x5D9460): the second item of a new Spawn's loot (task 6.2)"
+
+[[symbol]]
+name = "level_rework:item_site_quest_bonus_a"
+address = 0x596A5B
+signature = "EB 05 E8 ?? ?? ?? ?? 50 8D 8D 68 FE FF FF"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of item_generate in applyHit's zone-completion block (call at 0x596A56): the quest reward item, level = the mission zone's, rarity = its +p (task 4.6)"
+
+[[symbol]]
+name = "level_rework:item_site_quest_bonus_b"
+address = 0x596A62
+signature = "50 8D 8D 68 FE FF FF E8"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of item_generate_alt in the same block (call at 0x596A5D), the twin of item_site_quest_bonus_a (task 4.6)"
+
+[[symbol]]
+name = "level_rework:item_any_site_kill_drop"
+address = 0x59BC7F
+signature = "8B CE 50 E8"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of item_generate_any in a kill drop; the level is the victim's level (+0x190) (task 6.2)"
+
+[[symbol]]
+name = "level_rework:item_any_site_zone_a"
+address = 0x5D3444
+signature = "50 8D 8D DC"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of item_generate_any in the zone builder near 0x5D15B0; the level is the area's level ([ebp-0x2BAC], read from the region at +0x80) (task 6.2)"
+
+[[symbol]]
+name = "level_rework:item_any_site_zone_b"
+address = 0x5F84B3
+signature = "50 8D 8D CC FE FF FF"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of item_generate_any in 0x5F7A60, called with the area's level; a level-61 dungeon reaches it (probe item-level-sites-dungeon) (task 6.2)"
+
+# The quest bonus (task 4.6, design D3): the instruction after `cvttss2si esi, xmm0` that makes the quantity of the type-13 item of a
+# zone-completion kill in cube::World::applyHit (the load of the level is at 0x5968FA to 0x59691C). ESI is the quantity there.
+[[symbol]]
+name = "level_rework:quest_quantity_site"
+address = 0x596962
+signature = "C7 85 70 FE FF FF 00 00 00 00"
+convention = "cdecl"
+status = "candidate"
+notes = "`mov [ebp-0x190], 0` right after the quantity of the zone-completion item is truncated into ESI (0x59695E); the mod writes a tenth of xp_to_next(victim level) into ESI,. The unit site is the symbol cube::GameController::itemXpSite (0x48F900)"
+
+# The item stat scale (task 6.6, design D5): stat_scale (0x445F60) and stat_scale_eighth (0x445FF0) are replaced for the callers below, which are found by
+# their return address (the instruction after the call). Every other caller (the three creature sites 0x4DFA0B, 0x4DFA8A and 0x59BCB4) keeps the original.
+
+[[symbol]]
+name = "level_rework:stat_item_site_01"
+address = 0x43830C
+signature = "D9 9D 54 FD FF FF"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x438307: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_02"
+address = 0x4383AA
+signature = "D9 9D 54 FD FF FF"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x4383A5: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_03"
+address = 0x438AE5
+signature = "D9 9D 50 FD FF FF"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x438AE0: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_04"
+address = 0x438B82
+signature = "D9 9D 50 FD FF FF"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x438B7D: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_05"
+address = 0x438C38
+signature = "D9 9D 50 FD FF FF"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x438C33: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_06"
+address = 0x438CD2
+signature = "D9 9D 50 FD FF FF"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x438CCD: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_07"
+address = 0x4C6B39
+signature = "D9 5D F8 F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x4C6B34: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_08"
+address = 0x4C6E54
+signature = "D9 5D FC F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x4C6E4F: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_09"
+address = 0x4C6E8E
+signature = "D9 5D FC F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x4C6E89: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_10"
+address = 0x4C6EC8
+signature = "D9 5D FC F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x4C6EC3: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_11"
+address = 0x4C718B
+signature = "D9 5D F4 F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x4C7186: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_12"
+address = 0x4C7793
+signature = "D9 5D F8 F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x4C778E: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_13"
+address = 0x4C77D9
+signature = "D9 5D F8 F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x4C77D4: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_14"
+address = 0x4C7987
+signature = "D9 5D F4 F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x4C7982: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_15"
+address = 0x4C7B8D
+signature = "D9 5D F8 F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x4C7B88: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_16"
+address = 0x4C7FC3
+signature = "D9 5D FC F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x4C7FBE: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_17"
+address = 0x4C8001
+signature = "D9 5D FC F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x4C7FFC: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_18"
+address = 0x4C803F
+signature = "D9 5D FC F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x4C803A: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_19"
+address = 0x4C80AF
+signature = "D9 5D FC F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x4C80AA: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_item_site_20"
+address = 0x4C80ED
+signature = "D9 5D FC F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale (0x445F60) at 0x4C80E8: an item stat or an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_sheet_partner_1"
+address = 0x438338
+signature = "D9 9D 58 FD FF FF"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale at 0x438333: the creature partner (Creature+0x190, rarity 0) of an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_sheet_partner_2"
+address = 0x4383D6
+signature = "D9 9D 50 FD FF FF"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale at 0x4383D1: the creature partner (Creature+0x190, rarity 0) of an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_sheet_partner_3"
+address = 0x438B11
+signature = "D9 9D 54 FD FF FF"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale at 0x438B0C: the creature partner (Creature+0x190, rarity 0) of an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_sheet_partner_4"
+address = 0x438BC6
+signature = "D9 9D 54 FD FF FF"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale at 0x438BC1: the creature partner (Creature+0x190, rarity 0) of an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_sheet_partner_5"
+address = 0x438C64
+signature = "D9 9D 54 FD FF FF"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale at 0x438C5F: the creature partner (Creature+0x190, rarity 0) of an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_sheet_partner_6"
+address = 0x438CFE
+signature = "D9 9D 54 FD FF FF"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale at 0x438CF9: the creature partner (Creature+0x190, rarity 0) of an item rating on the character sheet (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_eighth_site_1"
+address = 0x4C6C8C
+signature = "D9 5D F4 F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale_eighth (0x445FF0) at 0x4C6C87: an item stat (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_eighth_site_2"
+address = 0x4C7AC8
+signature = "D9 5D FC F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale_eighth (0x445FF0) at 0x4C7AC3: an item stat (task 6.6)"
+
+[[symbol]]
+name = "level_rework:stat_eighth_site_3"
+address = 0x4C7CE1
+signature = "D9 5D F4 F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "return address of the call to stat_scale_eighth (0x445FF0) at 0x4C7CDC: an item stat (task 6.6)"
+
+# The adaption screen (task 6.6, design decision 6). Both sites sit right after the load of the item's level word into EBX (the price, adaption_price
+# 0x40F4F0) or ESI (the widget's draw, 0x40F8F0), so a mid hook that replaces the register gives the game's own loop the item's mod level. The store is
+# the game symbol adaption_commit_level_site (0x47C7CE).
+
+[[symbol]]
+name = "level_rework:adaption_price_site"
+address = 0x40F511
+signature = "8B B0 90 01 00 00 57 33 FF 3B"
+convention = "cdecl"
+status = "candidate"
+notes = "`mov esi, [eax+0x190]` in adaption_price, right after `movsx ebx, word [edx+0x10]`: EDX is the item. A mid hook puts the item's mod level in EBX (task 6.6)"
+
+[[symbol]]
+name = "level_rework:adaption_draw_site"
+address = 0x410BA5
+signature = "8B 80 D0 06 80 00 89 85 74 FC"
+convention = "cdecl"
+status = "candidate"
+notes = "`mov eax, [eax+0x8006c8]` in the adaption widget's draw (0x40F8F0), right after `movsx esi, word [ecx+0x10]`: ECX is the item. A mid hook puts the item's mod level in ESI (task 6.6)"
+
+[[symbol]]
+name = "level_rework:adaption_preview_site"
+address = 0x40FC75
+signature = "66 89 85 88 FC FF FF E8"
+convention = "cdecl"
+status = "candidate"
+notes = "`mov [ebp-0x378], ax` in the adaption widget's draw (0x40F8F0): the preview copy of the slot item (ESI) gets the player's level in AX. A mid hook gives it the word that the store will write (task 6.8)"
+
+[[symbol]]
+name = "level_rework:crt_rand_import"
+address = 0x6FC468
+kind = "global"
+status = "candidate"
+type = "int (__cdecl**)(void)"
+notes = "import slot of msvcr110!rand, the game's own generator: item_level_reroll calls it at 0x4C7F44 (task 6.6)"
+
+[[symbol]]
+name = "level_rework:adaption_free_site"
+address = 0x47C795
+signature = "8B 8F D0 06 80 00 39 81 08 13 00 00"
+convention = "cdecl"
+status = "candidate"
+notes = "return of the first adaption_price call in the click handler 0x47B600 (call at 0x47C790), before `cmp [ecx+0x1308], eax; jl 0x47C806` (the coin check). EAX is the price. A mid hook turns 0 into 0x7FFFFFFF so that an adaption that changes nothing is not carried out (task 6.6)"
+
+# The worn gear of a Spawn (task 6.9, D5): the function that gives each of a Spawn's nine worn items the Spawn's own level (+0x34). The mod's hook lets it run,
+# then writes `2000 + N` over the words it wrote.
+[[symbol]]
+name = "level_rework:spawn_equipment"
+address = 0x5C7730
+signature = "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 83 EC 0C 53 56 57 A1 ?? ?? ?? ?? 33 C5 50 8D 45 F4 64 A3 00 00 00 00 8B 7D 08 0F B7 4F 7A F6 C1 40 0F 85"
+convention = "thiscall"
+status = "candidate"
+notes = "void __thiscall spawn_equipment(void* this, cube::Spawn* spawn, int flag), ret 8; five callers (0x5D79C9, 0x5D99FD, 0x5DECFE, 0x5ED34F, 0x60FD4A). Stores the Spawn's +0x34 as the level word of the worn items at +0x238, 0x350, 0x468, 0x580, 0x698, 0x7B0, 0x8C8, 0x9E0, 0xAF8 (+0x10 each)"

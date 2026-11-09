@@ -1,0 +1,9 @@
+[options.dev_commands]
+type = "bool"
+default = false
+description = "Turns on extra test commands for this mod, such as one that gives you experience."
+
+[options.show_creature_level]
+type = "bool"
+default = true
+description = "Shows a creature's level after its name, for example Dog (12)."
