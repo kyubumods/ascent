@@ -174,8 +174,8 @@ The game functions and types that the mod relies on are in the reference (game/R
 
 ## Getting it
 
-Players install it in the game: choose **Mods** on the title menu (ModManager, which comes with Kyubu) and pick it
-from the catalog.
+Players install it in the game: choose **Mods** on the title menu (ModManager, which the Kyubu installer adds)
+and pick it from the catalog.
 
 ## Building
 
