@@ -162,11 +162,11 @@ Both hosts need the mod with the same version. On `Server.exe`, put the mod in t
 
 ## Status and limits
 
-The change `add-level-rework` has its single-player play (milestone A), saves (B) and `Server.exe` support (C) built and replayed in the game under Wine. Its checks are the formula test (57 cases) and gamepilot replays with probe records (probes.md (Kyubu's `docs/probes.md`)); the evidence is kept with the change. Not done or not seen yet:
+Single-player play, saves and `Server.exe` support are built and have been run in the game. The checks so far are the formula test (57 cases) and in-game runs with probe records (probes.md (Kyubu's `docs/probes.md`)). Not done or not seen yet:
 
 - Manual checks not run yet: two modded clients on one modded server ("everyone who fought"), a real "Defeat X" quest, a chest in a level-61 dungeon, the adaption at a real station, and real level-2 and level-3 drops.
-- Sites that are mapped and hooked but that no replay reached: a few item generators and loot returns, the quest bonus site, a dungeon chest, three strength sites on the server, and missions that keep a fixed level 10 or 15.
-- No client has sent a level above 100 to the server. The server's check is tested by writing the level into the server's copy of the player.
+- Sites that are mapped and hooked but that no in-game run reached: a few item generators and loot returns, the quest bonus site, a dungeon chest, three strength sites on the server, and missions that keep a fixed level 10 or 15.
+- No client has sent a level above 100 to the server. The server's check has only been run with an out-of-range level written into the server's copy of the player.
 
 ## Mapping
 
@@ -187,7 +187,7 @@ cmake -S <kyubu checkout> -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DKYUBU_M
 cmake --build build --target level_rework
 ```
 
-The staged mod is in `build/gameplay-mods/level_rework/`, ready to copy into the game's `mods/`.
+The built mod is in `build/gameplay-mods/level_rework/`, ready to copy into the game's `mods/`.
 
 With `-DKYUBU_BUILD_TESTS=ON` the target `level_rework_tests` builds its unit tests (`ctest --test-dir build -R level_rework`).
 
