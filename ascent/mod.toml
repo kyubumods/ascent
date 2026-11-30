@@ -1,12 +1,12 @@
 id = "ascent"
 name = "Ascent"
-version = "0.5.0"
+version = "0.5.1"
 authors = ["Penchev"]
 kyubu = "^1.6"
 gate = true
 replaces = ["level_rework"]
 sides = ["client", "server"]
-description = "The progression system reworked to be capped to levels 1 to 100"
+description = "Adds new difficulties to the game and reworks progression and the power system."
 
 [native]
 common = "bin/ascent.dll"
