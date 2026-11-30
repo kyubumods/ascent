@@ -1,12 +1,12 @@
-// level_rework formulas (change add-level-rework, design D8). No game access: the hooks call these, and
-// tests/test_levels.cpp checks them. The tables and rules are exact integer arithmetic. Floating point appears only where the
-// game's own floats are involved: level_factor, kill_xp's 2^(p/4), and the float32 section (old_float and the emulation).
+// ascent formulas. No game access: the hooks call these, and the formula test (test_levels.cpp) checks them. The tables and
+// rules are exact integer arithmetic. Floating point appears only where the game's own floats are
+// involved: level_factor, kill_xp's 2^(p/4), and the float32 section (old_float and the emulation).
 //
-// Notation, as in the level-progression spec:
+// Notation:
 //   f(L)      = 1 - 1/(0.05*(L-1) + 1) = (L-1)/(L+19)     vanilla's level curve (exact rational)
 //   power(L)  = floor(100*f(L) + 1)                        vanilla power of a vanilla level L
 //   old(N)    = 1 + 20*(N-1)/(101-N)                       the real vanilla level with f(old(N)) = (N-1)/100
-//   old_float(N) = float32 of the level at power fraction N + 0.001   what the hooks write into the game (design D2a)
+//   old_float(N) = float32 of the level at power fraction N + 0.001   what the hooks write into the game
 //   K(N)      = 26 * 2^(3*(N-1)/100)                       at-level kills from level N to N+1: the item stat scale, 26 to 200
 //   X(L)      = round((8 + 2*L)/10)                        base kill XP of a level-L monster: 1 at level 1, 21 at level 100
 // N is a mod level (1 to 100); L is a vanilla level (1 and up). Every mod-level input is clamped to 1-100.
@@ -24,7 +24,7 @@
 #include <string_view>
 #include <vector>
 
-namespace level_rework {
+namespace ascent {
 
 inline constexpr int kMinLevel = 1;
 inline constexpr int kMaxLevel = 100;
@@ -48,14 +48,14 @@ constexpr double old_level(int n) { return static_cast<double>(old_num(n)) / sta
 // floor(old(N)): the whole vanilla level that a level-N creature's abilities are computed from.
 constexpr int old_floor(int n) { return static_cast<int>(old_num(n) / old_den(n)); }
 
-// The value every strength site uses in place of f(level): (N-1)/100 (design D2).
+// The value every strength site uses in place of f(level): (N-1)/100.
 constexpr double level_factor(int n) { return (clamp_level(n) - 1) / 100.0; }
 
 // ------------------------------------------------------------------------------------------------ float32
 
-// The game computes in float32, and its two integer sites (creature_power 0x446510 and the copy in can_equip_item
-// 0x43ECDD) truncate 100*f + 1. Fed old(N) rounded to float32, they return N-1 for 17 of the 100 levels. So the hooks
-// write old_float(N) instead: the real level whose power fraction 100*f + 1 is N + 0.001 (design D2a).
+// The game computes in float32, and its two integer sites (creature_power and the copy in can_equip_item) truncate
+// 100*f + 1. Fed old(N) rounded to float32, they return N-1 for 17 of the 100 levels. So the hooks write old_float(N)
+// instead: the real level whose power fraction 100*f + 1 is N + 0.001.
 //   p = (N-1+0.001)/100 = (1000*(N-1) + 1)/100000,  old_float(N) = float32(1 + 20*p/(1-p)).
 // With m = 1000*(N-1) that is the exact fraction (100019 + 19*m) / (99999 - m), rounded once to float32.
 constexpr long long old_float_num(int n) { return 100019 + 19 * 1000LL * (clamp_level(n) - 1); }
@@ -70,7 +70,7 @@ constexpr float old_float(int n) {
 constexpr double vanilla_factor(double vanilla_level) { return (vanilla_level - 1) / (vanilla_level + 19); }
 
 // Relative change of the strength term 2^(3*f) that old_float(N) causes against the exact old(N): 2^(3*(f(old_float(N)) -
-// (N-1)/100)) - 1. At most 2^(3*0.001/100) - 1, about 2.1e-5 (spec level-progression, "Strength by level": 0.01%).
+// (N-1)/100)) - 1. At most 2^(3*0.001/100) - 1, about 2.1e-5 (under 0.01%).
 inline double strength_error(int n) {
     return std::pow(2.0, 3.0 * (vanilla_factor(static_cast<double>(old_float(n))) - level_factor(n))) - 1.0;
 }
@@ -94,12 +94,12 @@ inline float strength_level(float level_as_float) {
     return kOldFloatTable[static_cast<std::size_t>(clamp_level(n))];
 }
 
-// creature_power (0x446510), replaced: a creature's power is its level, 1 to 100, with no float rounding (design D2a).
+// creature_power, replaced: a creature's power is its level, 1 to 100, with no float rounding.
 constexpr int creature_power_of(long long level) { return clamp_level(level); }
 
-// The float32 sequence of creature_power (0x446510; can_equip_item 0x43ECDD runs the same one), step by step:
+// The float32 sequence of the game's creature_power (can_equip_item runs the same one), step by step:
 //   x = level - 1;  x *= 0.05;  x += 1;  q = 1/x;  y = 1 - q;  y *= 100;  y += 1;  truncate toward zero (cvttss2si).
-// 0.05, 1 and 100 are float32 constants of the image (0x6FBDB4, 0x744D10, 0x6FC0B4). `nudges[i]` moves the result of
+// 0.05, 1 and 100 are float32 constants of the image. `nudges[i]` moves the result of
 // step i by that many float32 steps (0 = exact), to stand for a rounding that differs by one unit in the last place.
 // It only means the game's arithmetic when the compiler evaluates float expressions in float32 (FLT_EVAL_METHOD == 0):
 // the i686 MinGW default is x87 (2), and its extended precision hides exactly the error this function exists to show.
@@ -132,7 +132,7 @@ inline int vanilla_power_f32(float level, const PowerNudges& nudges = {}) {
 // the player's own level then takes exactly K(N) kills (to within half a kill).
 constexpr int base_kill_xp(int level) { return (13 + 2 * clamp_level(level)) / 10; }
 
-// xp_to_next(N) = round half up of K(N) * X(N) for N 1-99, with K(N) = 26 * 2^(3*(N-1)/100) and X(N) = base_kill_xp (design D3).
+// xp_to_next(N) = round half up of K(N) * X(N) for N 1-99, with K(N) = 26 * 2^(3*(N-1)/100) and X(N) = base_kill_xp.
 // K grows with the item stat scale: a level is worth +2.1% strength, and costs 2.1% more kills than the one before. It is 26 kills
 // at level 1, 72 at 50 and 200 at 99; level 63 takes 3,255 at-level kills in all (vanilla's level 33, the same power, takes 1,871),
 // and level 100 takes 8,458. XP is 26 at level 1, 792 at level 50 and 4,190 at level 99: 118,224 in all.
@@ -158,15 +158,15 @@ constexpr int xp_to_next(int n) {
     return c >= kMaxLevel ? 0 : kXpToNext[static_cast<std::size_t>(c - 1)];
 }
 
-// The XP bar's divisor (creature_xp_to_next, 0x445360). The HUD divides the XP by it (0x490E41, 0x490E80, 0x491901, 0x49193C), so it
-// must never be 0: at the cap xp_to_next is 0 and the XP is 0, and 0/0 is a NaN that skips the HUD's clamp to 1.0. The cap shows
-// 1, an empty bar. Any level is accepted (the formulas clamp it to 1-100).
+// The XP bar's divisor (creature_xp_to_next). The HUD divides the XP by it, so it must never be 0: at the cap xp_to_next is 0
+// and the XP is 0, and 0/0 is a NaN that skips the HUD's clamp to 1.0. The cap shows 1, an empty bar. Any level is accepted
+// (the formulas clamp it to 1-100).
 constexpr int hud_xp_to_next(long long level) {
     const int n = xp_to_next(clamp_level(level));
     return n > 0 ? n : 1;
 }
 
-// The result of the replaced creature_level_up (design D3): vanilla's `while xp >= xp_to_next(level): xp -= it, level++`, with
+// The result of the replaced creature_level_up: vanilla's `while xp >= xp_to_next(level): xp -= it, level++`, with
 // the cap. `gained` is the number of levels climbed; the hook restores HP only when it is above 0.
 struct LevelUp {
     int level;
@@ -175,8 +175,8 @@ struct LevelUp {
     friend constexpr bool operator==(const LevelUp&, const LevelUp&) = default;
 };
 
-// A level below 1 is left alone, as vanilla's `0 < level` guard does. A level from 100 up gains nothing and its XP is set to 0
-// (level-progression, "Level range and cap"): that includes the remainder of a climb that ends at 100. A level above 100
+// A level below 1 is left alone, as vanilla's `0 < level` guard does. A level from 100 up gains nothing and its XP is set to 0:
+// that includes the remainder of a climb that ends at 100. A level above 100
 // (a vanilla pet) keeps its number here: the game caps a pet at its owner's level, and the load check clamps the player.
 constexpr LevelUp apply_level_up(int level, int xp) {
     if (level < kMinLevel) return {level, xp, 0};
@@ -190,7 +190,7 @@ constexpr LevelUp apply_level_up(int level, int xp) {
     return {level, xp, gained};
 }
 
-// The load check of a marked character (level-compat, "Values in range on load"): a level outside 1 to 100 is clamped into it, and
+// The load check of a marked character: a level outside 1 to 100 is clamped into it, and
 // XP at or above the level's xp_to_next is lowered to one less (XP of a level-100 character to 0). Negative XP becomes 0. The two
 // flags say what was changed, for the message.
 struct LoadCheck {
@@ -209,7 +209,7 @@ constexpr LoadCheck check_loaded(long long level, long long xp) {
     return {l, static_cast<int>(x), l != level, x != xp};
 }
 
-// What a monster pays (level-progression, "Kill experience"). The flags are the ones vanilla multiplies by: the ten
+// What a monster pays. The flags are the ones vanilla multiplies by: the ten
 // large kinds (x20), appearance flag 0x200 (x10), and appearance flag 0x800 (pays nothing). power_base is the "+p"
 // of the monster, 0 to 4.
 struct KillXpInput {
@@ -233,12 +233,12 @@ inline int kill_xp(const KillXpInput& in) {
     return (p > 0 && xp <= plain_xp) ? plain_xp + 1 : xp;
 }
 
-// The appearance flags (Creature+0x7E, data.appearance.flags) that applyHit's death branch tests (0x594BAE to 0x594BD0).
+// The appearance flags (Creature+0x7E, data.appearance.flags) that applyHit's death branch tests.
 inline constexpr unsigned kKillXpX10Flag = 0x200;
 inline constexpr unsigned kKillXpNoneFlag = 0x800;
 
 // kill_xp for a victim as the game holds it: its raw level (any value; the formulas clamp it to 1-100, so a vanilla-scale monster
-// pays like a level-100 one until 5.1), its power_base byte, its appearance flags and whether is_giant_creature says it is one of the
+// pays like a level-100 one), its power_base byte, its appearance flags and whether is_giant_creature says it is one of the
 // ten large kinds. Applied the way vanilla does, one factor after the other (a large kind with flag 0x200 pays x200).
 inline int kill_xp_of_victim(long long level, unsigned power_base, unsigned appearance_flags, bool large_kind) {
     KillXpInput in;
@@ -250,7 +250,7 @@ inline int kill_xp_of_victim(long long level, unsigned power_base, unsigned appe
     return kill_xp(in);
 }
 
-// The bonus experience of a zone-completion kill (the "Defeat X" quest; design D3): a tenth of the XP that a character of
+// The bonus experience of a zone-completion kill (the "Defeat X" quest): a tenth of the XP that a character of
 // the quest zone's level needs for the next level, whoever kills the target. A level-55 quest pays xp_to_next(55)/10, so it pays more
 // than a level-54 one and less than a level-56 one, and about a tenth of a level to a character of its own level. Rounded half up. A
 // level above 98 pays like level 99, since level 100 is the cap and has no next level (xp_to_next(100) is 0).
@@ -270,7 +270,7 @@ struct LevelRange {
 // The range of mod levels for a vanilla range [lo, hi]: [power(lo), power(hi)].
 constexpr LevelRange convert_range(int vanilla_lo, int vanilla_hi) { return {power(vanilla_lo), power(vanilla_hi)}; }
 
-// The ten vanilla per-kind ranges (Server.exe 0x40EA30 and Cube.exe 0x444610 have the same table): the default
+// The ten vanilla per-kind ranges (creature_level_range has the same table on Cube.exe and Server.exe): the default
 // range 2-4 and the nine tiers of the named kinds.
 inline constexpr std::array<LevelRange, 10> kVanillaRanges = {{
     {2, 4}, {3, 6}, {6, 9}, {9, 14}, {14, 21}, {21, 31}, {31, 47}, {47, 81}, {81, 180}, {180, 19981},
@@ -284,7 +284,7 @@ constexpr std::array<LevelRange, 10> converted_ranges() {
 }
 
 // A survey of the live creatures, for the dev command `levels creatures`: how many, their levels, and per entity type the
-// count, the levels and the "+p" seen. The spec says no creature has a level outside 1-100, so the first line counts them.
+// count, the levels and the "+p" seen. No creature should have a level outside 1-100, so the first line counts them.
 struct CreatureSurvey {
     struct Kind {
         int count = 0;
@@ -312,13 +312,13 @@ struct CreatureSurvey {
         std::vector<std::string> out;
         char buf[160];
         if (total == 0) {
-            out.push_back("level_rework: creatures: none");
+            out.push_back("ascent: creatures: none");
             return out;
         }
-        std::snprintf(buf, sizeof buf, "level_rework: creatures: %d, levels %d to %d, %d outside 1-100", total, lo, hi, outside);
+        std::snprintf(buf, sizeof buf, "ascent: creatures: %d, levels %d to %d, %d outside 1-100", total, lo, hi, outside);
         out.push_back(buf);
         for (const auto& [type, k] : kinds) {
-            std::snprintf(buf, sizeof buf, "level_rework: creature type %u: %d, levels %d to %d, +p %d to %d", type, k.count, k.lo, k.hi, k.p_lo, k.p_hi);
+            std::snprintf(buf, sizeof buf, "ascent: creature type %u: %d, levels %d to %d, +p %d to %d", type, k.count, k.lo, k.hi, k.p_lo, k.p_hi);
             out.push_back(buf);
         }
         return out;
@@ -348,7 +348,7 @@ constexpr int vanilla_area_level(int counter) {
     return 1 + 20 * i / (64 - i);
 }
 
-// The "+p" range vanilla rolls for a vanilla area level (creature-levels, "Area and dungeon levels").
+// The "+p" range vanilla rolls for a vanilla area level.
 constexpr LevelRange plus_range(int vanilla_level) {
     if (vanilla_level < 5) return {0, 0};
     if (vanilla_level < 10) return {0, 1};
@@ -368,7 +368,7 @@ constexpr int plus_threshold(int vanilla_threshold) {
 }
 constexpr int kPlusThresholds[4] = {plus_threshold(5), plus_threshold(10), plus_threshold(15), plus_threshold(19)};
 
-// The "+p" range for a mod area level, by the patched thresholds (what the game rolls after 5.2's patch).
+// The "+p" range for a mod area level, by the patched thresholds (what the game rolls with the patched compares).
 constexpr LevelRange plus_range_mod(int mod_level) {
     if (mod_level < kPlusThresholds[0]) return {0, 0};
     if (mod_level < kPlusThresholds[1]) return {0, 1};
@@ -378,13 +378,13 @@ constexpr LevelRange plus_range_mod(int mod_level) {
 }
 
 // Monster ability rank: vanilla's rank-0 rule level/2 + power_base + 1, on the vanilla level floor(old(N)).
-// The half is an integer halving in vanilla (cdq, sub eax,edx, sar eax,1 at 0x43F643 and 0x447EB5: a shift for a level above 0).
+// The half is an integer halving in vanilla (cdq, sub eax,edx, sar eax,1 at the two rank sites: a shift for a level above 0).
 constexpr int ability_rank(int n, int power_base) {
     const int p = power_base < 0 ? 0 : power_base > 4 ? 4 : power_base;
     return old_floor(n) / 2 + p + 1;
 }
 
-// What the two rank sites write into EAX (M4): the vanilla level of a level-N creature. The displaced instructions go on to
+// What the two rank sites write into EAX: the vanilla level of a level-N creature. The displaced instructions go on to
 // halve it and add power_base + 1, so the rank is ability_rank(n, power_base). N is clamped to 1-100 like every input level.
 constexpr int ability_site_level(int n) { return old_floor(n); }
 
@@ -400,7 +400,7 @@ constexpr int item_level(int n) {
     return static_cast<int>((num + den - 1) / den);
 }
 
-// A mod item stores 2000 + N (N = 1-100, design D5 and decision 5 of the review). Vanilla stores 1 to 1981, and an upgrade adds at most 3.2
+// A mod item stores 2000 + N (N = 1-100). Vanilla stores 1 to 1981, and an upgrade adds at most 3.2
 // to the float that the item getters hand to stat_scale, so no vanilla value reaches kModItemFloatMin. The stored level of an item
 // the game makes is therefore never mistaken for a vanilla one, and every vanilla level keeps its meaning.
 inline constexpr long long kModItemBase = 2000;
@@ -413,7 +413,7 @@ constexpr int item_mod_level(long long stored_level) {
     return stored_level > kModItemBase ? clamp_level(stored_level - kModItemBase) : power(stored_level);
 }
 
-// What stat_scale uses in place of f(level): one tier per mod level, (M-1)/100 (design D5).
+// What stat_scale uses in place of f(level): one tier per mod level, (M-1)/100.
 // L is the float the getters pass, the stored level plus 0.1 per upgrade. A mod item (L above kModItemFloatMin) is level L - 2000, upgrades
 // included; a vanilla item is the power of L, whole: floor(100*f(L) + 1), so a stored 500 (power 97) has the stats of a mod level-97 item.
 // Never below 1. Not capped at 100: a fully upgraded level-100 item is stronger by 2^(3*0.032).
@@ -436,7 +436,7 @@ inline double creature_stat_scale(double level, int rarity) {
     return item_stat_factor(static_cast<double>(clamp_level(static_cast<long long>(std::lround(level))))) * std::pow(2.0, rarity / 4.0);
 }
 
-// The adaption screen (design decision 6). The game's own loop runs on the level the hook gives it: M = the item's mod level in place
+// The adaption screen. The game's own loop runs on the level the hook gives it: M = the item's mod level in place
 // of the stored level, so the price is vanilla's formula on M: N - M steps of 2 * 2^((rarity - 1 + M) / 4), each added to a float and
 // truncated (cvttss2si), 0 when M is N or more and at least 2 otherwise (the smallest step is 2 * 2^0). The mod's coin-check hook relies on that: a
 // price of 0 is the one that means "no adaption". This is the model the test checks; the mod does not call it.
@@ -454,16 +454,16 @@ inline int item_adaption_price(int mod_level, int player_level, int rarity) {
     return static_cast<int>(total);
 }
 
-// What the confirmed adaption stores over a gear item's level word (the store at 0x47CCFE; ESI is the player's level N): `2000 + N` when the
+// What the confirmed adaption stores over a gear item's level word (adaption_commit_level_site; ESI is the player's level N): `2000 + N` when the
 // item's mod level is below N, else its stored level again, so a level at or above N is never lowered (a vanilla item of stored 500 stays 500).
 constexpr long long item_adaption_stored(long long stored_level, long long player_level) {
     const int n = clamp_level(player_level);
     return item_mod_level(stored_level) < n ? item_stored_level(n) : stored_level;
 }
 
-// The gear a creature wears. spawn_equipment (0x5C6170) gives each of a Spawn's nine worn items the Spawn's own level word (+0x34, a
+// The gear a creature wears. spawn_equipment gives each of a Spawn's nine worn items the Spawn's own level word (+0x34, a
 // mod level N) as its level, and the creature set-up re-rolls it downward (item_level_reroll, window 0.05). Left as it is, the word is read as a
-// vanilla stored level: a level-55 creature wears power 73 gear and drops items of power 68 to 73. The hook rewrites the word the game wrote:
+// vanilla stored level: a level-55 creature would wear power 73 gear and drop items of power 68 to 73. The hook rewrites the word the game wrote:
 // `2000 + N` once the item scale is installed (item_level(N) before), so that the re-roll and the drop stay in the mod's scale. A word that is
 // not the Spawn's level (an empty slot, an item already converted, a level above 2000) is left alone, so a second call changes nothing.
 constexpr long long worn_item_stored(long long stored_level, long long spawn_level, bool scale_installed) {
@@ -471,8 +471,8 @@ constexpr long long worn_item_stored(long long stored_level, long long spawn_lev
     return scale_installed ? item_stored_level(static_cast<int>(spawn_level)) : item_level(static_cast<int>(spawn_level));
 }
 
-// item_level_reroll (0x4C7D20) in the mod's scale: vanilla re-rolls an item's level between f - window and, when `upper` is set, f + window
-// (the cap 0x701A24 is 0.9999) on the power scale, and f = (M-1)/100, so the window is a whole number of mod levels: round(100*window), 5 for the
+// item_level_reroll in the mod's scale: vanilla re-rolls an item's level between f - window and, when `upper` is set, f + window
+// (capped at 0.9999) on the power scale, and f = (M-1)/100, so the window is a whole number of mod levels: round(100*window), 5 for the
 // kill drop's 0.05. Both ends are clamped to 1-100; vanilla's level 1 floor and its early return below level 2 are the range [1, 1] here.
 inline LevelRange item_reroll_range(int mod_level, double window, bool upper) {
     const int m = clamp_level(mod_level);
@@ -480,13 +480,22 @@ inline LevelRange item_reroll_range(int mod_level, double window, bool upper) {
     return {clamp_level(m - r), upper ? clamp_level(m + r) : m};
 }
 
-// The equip gate for every item but a pet (D5): the item's level in the mod (its power) is at most the character's level itself.
+// The equip gate for every item but a pet: the item's level in the mod (its power) is at most the character's level itself.
 // Vanilla compares power(item level) with power(character level), which lets a level-50 character use power-72 items.
 constexpr bool equip_level_ok(long long item_level_stored, long long character_level) {
     return item_mod_level(item_level_stored) <= clamp_level(character_level);
 }
 
-// A pet item is an ItemData of type 0x13 (M13). The equip gate lets a character of level N use it only if its mod level is at
+// A known recipe holds the level its item will have. The game teaches a recipe with the character's level written raw, which the item
+// readers would take for a vanilla level, so a gear or consumable recipe (types 1 and 3 to 9) at 2 up to the character's level is
+// rewritten to 2000 + N. Materials keep their word: ingredients are level 1 and are compared whole. Level 1 means the same either way
+// and stays, so that old stacks still merge. A recipe above the character's level was not taught to it and stays.
+constexpr bool recipe_needs_mod_level(int item_type, long long stored_level, long long character_level) {
+    const bool gear_or_consumable = item_type == 1 || (item_type >= 3 && item_type <= 9);
+    return gear_or_consumable && stored_level >= 2 && stored_level <= clamp_level(character_level);
+}
+
+// A pet item is an ItemData of type 0x13. The equip gate lets a character of level N use it only if its mod level is at
 // most N (vanilla compares power(item level) with power(N), which a level-600 pet from a vanilla world would fail at N = 100).
 inline constexpr unsigned kPetItemType = 0x13;
 constexpr bool pet_equip_level_ok(long long item_level_stored, long long character_level) {
@@ -499,7 +508,7 @@ constexpr bool pet_equip_level_ok(long long item_level_stored, long long charact
 inline std::string status_text(long long level, long long xp) {
     const int n = clamp_level(level);
     char buf[192];
-    int len = std::snprintf(buf, sizeof buf, "level_rework: level %lld, XP %lld, xp_to_next %d, level factor %.2f", level, xp,
+    int len = std::snprintf(buf, sizeof buf, "ascent: level %lld, XP %lld, xp_to_next %d, level factor %.2f", level, xp,
                             xp_to_next(n), level_factor(n));
     if (n == kMaxLevel && len > 0 && len < static_cast<int>(sizeof buf)) len += std::snprintf(buf + len, sizeof buf - len, " (cap)");
     std::string out(buf);
@@ -522,24 +531,23 @@ inline long long parse_xp_amount(std::string_view text) {
 }
 
 // The line `levels xp <amount>` logs after the award: the level and XP before and after, and the player's HP beside the game's own
-// max HP, so that "its HP equals its new max HP" can be read from the log.
+// max HP, so that the log shows whether the HP was restored to the new maximum.
 inline std::string award_text(long long amount, int level_before, int xp_before, int level_after, int xp_after, float hp, float max_hp) {
     char buf[224];
-    std::snprintf(buf, sizeof buf, "level_rework: awarded %lld XP: level %d XP %d -> level %d XP %d, hp %.1f of max %.1f", amount, level_before,
+    std::snprintf(buf, sizeof buf, "ascent: awarded %lld XP: level %d XP %d -> level %d XP %d, hp %.1f of max %.1f", amount, level_before,
                   xp_before, level_after, xp_after, static_cast<double>(hp), static_cast<double>(max_hp));
     return buf;
 }
 
 inline constexpr const char* kXpNeedsOption =
-    "level_rework: levels xp is refused: the option dev_commands is off (set it to true in kyubu/config/level_rework.toml)";
+    "ascent: levels xp is refused: the option dev_commands is off (set it to true in kyubu/config/ascent.toml)";
 
-// ---------------------------------------------------------------------------------------- protocol version (design D7)
+// ---------------------------------------------------------------------------------------- protocol version
 
-// The version a refusing server reports to the client in place of vanilla's 3. 0x4B4C = "KL", then the
-// marker's format number (level-compat spec). Client: the 4-byte immediate of `mov [ebp-0x25F4], 3` at 0x470159 (Cube.exe).
-// The join gate is the loader's (mod.toml `gate = true`; loader/src/game/join_gate.cpp
-// derives the value and patches both ends). kProtocolVersion is only the version a refused client is told the server has (reply 17).
-inline constexpr uint32_t kProtocolVersion = 0x4B4C0001;
+// The version a refusing server reports to a client after the reply 17, which the client prints as the server's: 0x4B4C ("KL"),
+// then a revision number. The join check itself is not this value: the loader's join gate (mod.toml `gate = true`;
+// loader/src/game/join_gate.cpp) derives its own and patches both ends.
+inline constexpr uint32_t kProtocolVersion = 0x4B4C0003;
 // The reply of a modded server to a client of the wrong version: the client's own "different version" reply, followed by the
 // server's version. Vanilla's refusal is a bare 3.
 inline constexpr uint32_t kRefusalReply = 17;
@@ -550,7 +558,7 @@ constexpr std::array<uint8_t, 4> protocol_version_bytes(uint32_t version) {
             static_cast<uint8_t>(version >> 24)};
 }
 
-// The server's level check (design D7, spec "Server checks a player's level"): a creature update whose level is outside 1 to 100.
+// The server's level check: a creature update whose level is outside 1 to 100.
 constexpr bool player_level_refused(int32_t level) { return level < kMinLevel || level > kMaxLevel; }
 
-}  // namespace level_rework
+}  // namespace ascent

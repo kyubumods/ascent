@@ -1,6 +1,6 @@
-// Reads the save marker (marker.hpp) out of a character's per-world position map without loading the character (D6).
+// Reads the save marker (marker.hpp) out of a character's per-world position map without loading the character.
 // No game access: the caller gives a function that reads game memory, so the test can run it on a map built in the test.
-// The map is an MSVC std::map as the game's own lookup (0x44BE10) walks it: the map object holds the head node's address; the head's
+// The map is an MSVC std::map as the game's own lookup walks it: the map object holds the head node's address; the head's
 // +4 is the root; a node has left at +0, right at +8, an "is nil" byte at +0xD, the key at +0x10 (a u32 seed, then a std::string at
 // +0x14: buffer or pointer at +0, size at +0x10, capacity at +0x14 of the string) and the 24-byte value at +0x30.
 #pragma once
@@ -9,9 +9,9 @@
 
 #include "marker.hpp"
 
-namespace level_rework {
+namespace ascent {
 
-enum class MarkerState { none, ok, damaged };   // the same three words as tests/tools/charflag.py
+enum class MarkerState { none, ok, damaged };   // the same three words as Kyubu's tests/tools/charflag.py
 
 constexpr uint32_t kNodeLeft = 0x00, kNodeRight = 0x08, kNodeIsNil = 0x0D, kNodeSeed = 0x10, kNodeString = 0x14, kNodeValue = 0x30;
 constexpr uint32_t kScanMaxNodes = 4096;   // a map of a character holds a few worlds; a bound keeps a damaged tree from looping
@@ -55,4 +55,4 @@ MarkerState scan_marker(Read&& read, uint32_t map) {
     return MarkerState::none;
 }
 
-}  // namespace level_rework
+}  // namespace ascent

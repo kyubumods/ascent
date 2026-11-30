@@ -1,5 +1,5 @@
-// Formula test of level_rework (change add-level-rework, tasks 2.2 and 2.4). No game needed: src/levels.hpp has no game access.
-// Each TEST_CASE names the spec scenario it checks.
+// Formula test of ascent. No game needed: levels.hpp, difficulty.hpp, the save marker and the record reader have no game access.
+// Each TEST_CASE names what it checks.
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include "doctest.h"
 
@@ -11,11 +11,13 @@
 #include <set>
 #include <string>
 
+#include "difficulty.hpp"
 #include "levels.hpp"
 #include "marker.hpp"
 #include "marker_scan.hpp"
+#include "ascent_record.hpp"
 
-using namespace level_rework;
+using namespace ascent;
 
 namespace {
 
@@ -38,7 +40,7 @@ TEST_CASE("power is exact at every level, checked by cross-multiplication") {
 
 TEST_CASE("power at the ends of the vanilla ranges") {
     CHECK(power(1) == 1);
-    CHECK(power(2) == 5);   // level 2 is already power 5 (design D2)
+    CHECK(power(2) == 5);   // level 2 is already power 5
     CHECK(power(21) == 51);
     CHECK(power(1981) == 100);
     CHECK(power(1980) == 99);
@@ -82,7 +84,7 @@ TEST_CASE("Levels between vanilla powers") {
     for (int n = 2; n <= 100; ++n) CHECK(level_factor(n) > level_factor(n - 1));
 }
 
-// ------------------------------------------------------------------------------------ float32 (task 2.4, D2a)
+// ------------------------------------------------------------------------------------ float32
 
 // The emulation is only the game's arithmetic when floats are evaluated as float32. The i686 MinGW default is x87, which
 // hides the rounding that these tests are about: build with -msse2 -mfpmath=sse -ffp-contract=off (CMakeLists.txt does).
@@ -92,13 +94,13 @@ static_assert(FLT_EVAL_METHOD == 0, "build the formula test with -msse2 -mfpmath
 
 namespace {
 
-// The levels that the game's creature_power turns into N-1 when it gets the exact old(N) rounded to float32 (design D2a).
+// The levels that the game's creature_power turns into N-1 when it gets the exact old(N) rounded to float32.
 const std::set<int> kBrokenLevels = {2, 3, 5, 9, 10, 12, 15, 17, 21, 22, 28, 29, 35, 48, 49, 55, 68};
 
 }  // namespace
 
 TEST_CASE("The emulation of creature_power returns what the game returned") {
-    // Probed in the game (task 3.4, record rank-and-equip-gate): levels 0, 1, 2, 21, 22, 51, 100, 981, 1981.
+    // What the game's own function returns for levels 0, 1, 2, 21, 22, 51, 100, 981, 1981.
     CHECK(vanilla_power_f32(0.0f) == -4);
     CHECK(vanilla_power_f32(1.0f) == 1);
     CHECK(vanilla_power_f32(2.0f) == 5);
@@ -108,7 +110,7 @@ TEST_CASE("The emulation of creature_power returns what the game returned") {
     CHECK(vanilla_power_f32(100.0f) == 84);
     CHECK(vanilla_power_f32(981.0f) == 99);
     CHECK(vanilla_power_f32(1981.0f) == 100);
-    CHECK(vanilla_power_f32(3.0f) == 10);   // = power(3), the exact integer rule of the 2.2 table
+    CHECK(vanilla_power_f32(3.0f) == 10);   // = power(3), the exact integer rule
 }
 
 TEST_CASE("old_float(N) is the real level at power fraction N + 0.001, rounded to float32") {
@@ -165,7 +167,7 @@ TEST_CASE("The game's power sequence returns N on old_float(N), for every N, exa
     CHECK(wrong == 0);
 }
 
-TEST_CASE("The exact old(N) rounded to float32 fails at the 17 levels of D2a (the test sees the problem)") {
+TEST_CASE("The exact old(N) rounded to float32 fails at 17 levels (the test sees the problem)") {
     std::set<int> failing;
     for (int n = 1; n <= 100; ++n) {
         const int got = vanilla_power_f32(static_cast<float>(old_level(n)));
@@ -182,7 +184,7 @@ TEST_CASE("The exact old(N) rounded to float32 fails at the 17 levels of D2a (th
         CAPTURE(n);
         CHECK(vanilla_power_f32(old_float(n)) == n);
     }
-    // And the same sequence without bias is the one that perturbation breaks at level 1 (D2a: exactly 1.0 sits on the
+    // And the same sequence without bias is the one that perturbation breaks at level 1 (exactly 1.0 sits on the
     // boundary, and a result one step below truncates to 0).
     PowerNudges down{};
     down[6] = -1;
@@ -197,7 +199,7 @@ TEST_CASE("old_float changes the strength by at most 2.1e-5") {
         const double err = strength_error(n);
         CHECK(err >= 0.0);                  // the bias is upward
         CHECK(std::fabs(err) < 2.1e-5);     // 2^(3*0.001/100) - 1 = 2.08e-5
-        CHECK(std::fabs(err) < 1e-4);       // the spec's 0.01%
+        CHECK(std::fabs(err) < 1e-4);       // under 0.01%
         if (std::fabs(err) > worst) worst = std::fabs(err);
     }
     CHECK(worst > 2.0e-5);   // the bound is tight, so a wrong bias would not pass unseen
@@ -241,7 +243,7 @@ TEST_CASE("The ramp in the table test") {
     CHECK(sum <= 8600.0);
 }
 
-TEST_CASE("xp_to_next values named in the design") {
+TEST_CASE("xp_to_next at named levels, and its total") {
     CHECK(xp_to_next(1) == 26);
     CHECK(xp_to_next(2) == 27);
     CHECK(xp_to_next(50) == 792);
@@ -268,7 +270,7 @@ TEST_CASE("xp_to_next values named in the design") {
     }
 }
 
-TEST_CASE("The pace against vanilla (spec: Pace of the levels)") {
+TEST_CASE("The pace against vanilla") {
     // Level 63 has the power of vanilla level 33 (power 62; 34 is 63): 1.5 to 2 times its at-level kills.
     const double v33 = vanilla_kills_to_level(33);
     CHECK(v33 == doctest::Approx(1871).epsilon(0.01));
@@ -279,7 +281,7 @@ TEST_CASE("The pace against vanilla (spec: Pace of the levels)") {
     CHECK(kills_to(5) <= 2.5 * vanilla_kills_to_level(2));
     // Power 34 is vanilla level 11: the climb there takes at most 2.5 times as long.
     CHECK(kills_to(34) <= 2.5 * vanilla_kills_to_level(11));
-    // The whole climb is a long endeavour, but not vanilla's 100,000 kills nor the first draft's 20,000.
+    // The whole climb is a long endeavour, but far from vanilla's 100,000 kills.
     CHECK(kills_to(100) > 8000);
     CHECK(kills_to(100) < 9000);
 }
@@ -297,16 +299,16 @@ TEST_CASE("Kill XP examples") {
     KillXpInput plus4;
     plus4.level = 40;
     plus4.power_base = 4;
-    CHECK(kill_xp(plus4) == 18);   // A plus-four monster: 2 x 9
+    CHECK(kill_xp(plus4) == 18);   // a plus-four monster: 2 x 9
 
     KillXpInput troll;
     troll.level = 40;
     troll.large_kind = true;
-    CHECK(kill_xp(troll) == 180);   // A large kind: 20 x 9
+    CHECK(kill_xp(troll) == 180);   // a large kind: 20 x 9
 
     KillXpInput plain;
     plain.level = 40;
-    CHECK(kill_xp(plain) == 9);   // Everyone who fought: each gets 9
+    CHECK(kill_xp(plain) == 9);   // everyone who fought gets this
 
     KillXpInput x10 = plain;
     x10.flag_x10 = true;
@@ -346,7 +348,7 @@ TEST_CASE("Kill XP examples") {
     CHECK(kill_xp({5000, 0}) == 21);
 }
 
-TEST_CASE("The table test (creature-levels): converted ranges") {
+TEST_CASE("The converted level ranges") {
     struct Row {
         int vlo, vhi, lo, hi;
     };
@@ -488,7 +490,7 @@ TEST_CASE("An early dungeon keeps its +p") {
     CHECK(area_level(18) == 29);
     CHECK(plus_range(vanilla_area_level(18)) == LevelRange{0, 1});
     CHECK(plus_range_mod(area_level(18)) == LevelRange{0, 1});
-    // Counter 38 is the level-61 dungeon of "Monsters of a dungeon": vanilla level 30, "+p" 1 to 4.
+    // Counter 38 is a level-61 dungeon: vanilla level 30, "+p" 1 to 4.
     CHECK(((38 >> 1) & 1) == 1);
     CHECK(area_level(38) == 61);
     CHECK(vanilla_area_level(38) == 30);
@@ -507,7 +509,7 @@ TEST_CASE("Level 51 has vanilla level 21's abilities") {
 }
 
 TEST_CASE("The rank sites: the value written to EAX, then vanilla's displaced instructions") {
-    // 0x43F643 and 0x447EB5 run `cdq; sub eax,edx; sar eax,1; inc ecx; add eax,ecx` after the hook: EAX = (L - (L >> 31)) >> 1, plus ECX = power_base + 1.
+    // The two rank sites run `cdq; sub eax,edx; sar eax,1; inc ecx; add eax,ecx` after the hook: EAX = (L - (L >> 31)) >> 1, plus ECX = power_base + 1.
     auto displaced = [](int eax, int power_base) {
         const int edx = eax < 0 ? -1 : 0;
         return ((eax - edx) >> 1) + (power_base + 1);
@@ -524,7 +526,7 @@ TEST_CASE("The rank sites: the value written to EAX, then vanilla's displaced in
     CHECK(ability_site_level(-5) == ability_site_level(1));
 }
 
-TEST_CASE("The table test (item-levels): item_level") {
+TEST_CASE("item_level at every level") {
     for (int n = 1; n <= 100; ++n) {
         CAPTURE(n);
         const int il = item_level(n);
@@ -636,8 +638,8 @@ TEST_CASE("item_level_reroll in the mod's scale") {
     }
 }
 
-TEST_CASE("Worn gear of a creature is a mod item of the creature's level (item-levels spec, task 6.9)") {
-    // "A level-55 creature's gear": the word the game writes is the Spawn's level; the hook makes it 2000 + N
+TEST_CASE("Worn gear of a creature is a mod item of the creature's level") {
+    // a level-55 creature's gear: the word the game writes is the Spawn's level; the hook makes it 2000 + N
     CHECK(worn_item_stored(55, 55, true) == 2055);
     CHECK(item_mod_level(worn_item_stored(55, 55, true)) == 55);
     CHECK(worn_item_stored(55, 55, false) == item_level(55));   // the scale is not installed: vanilla's conversion, as for the drops
@@ -658,8 +660,8 @@ TEST_CASE("Worn gear of a creature is a mod item of the creature's level (item-l
     CHECK(worn_item_stored(105, 105, true) == item_stored_level(100));   // a hand-edited level is clamped, as everywhere
 }
 
-TEST_CASE("Adaption in the mod scale (item-levels spec, task 6.6)") {
-    // "A mod item below the player's level": level 14, a mod item of level 10, rarity 1: 4 steps of 2 * 2^(10/4)
+TEST_CASE("Adaption in the mod scale") {
+    // a mod item below the player's level: level 14, a mod item of level 10, rarity 1: 4 steps of 2 * 2^(10/4)
     const long long mod10 = item_stored_level(10);
     CHECK(item_mod_level(mod10) == 10);
     const double step = 2.0 * std::pow(2.0, 10.0 / 4.0);
@@ -667,9 +669,9 @@ TEST_CASE("Adaption in the mod scale (item-levels spec, task 6.6)") {
     CHECK(item_adaption_price(item_mod_level(mod10), 14, 1) <= static_cast<int>(4 * step));
     CHECK(item_adaption_stored(mod10, 14) == item_stored_level(14));
     CHECK(equip_level_ok(item_adaption_stored(mod10, 14), 14));
-    // vanilla's own price at the level where the price is on one scale: 19 coins for one step at M = 14 and rarity 0 (decision 6)
+    // vanilla's own price at the level where the price is on one scale: 19 coins for one step at M = 14 and rarity 0
     CHECK(item_adaption_price(14, 15, 0) == 19);
-    // "A vanilla item above the player's level": level 14, stored 500 (mod level 97): the price is 0 and the level word is written back as it was
+    // a vanilla item above the player's level: level 14, stored 500 (mod level 97): the price is 0 and the level word is written back as it was
     CHECK(item_adaption_price(item_mod_level(500), 14, 3) == 0);
     CHECK(item_adaption_stored(500, 14) == 500);
     // at the player's own level: nothing to pay, nothing written
@@ -704,7 +706,7 @@ TEST_CASE("Adaption in the mod scale (item-levels spec, task 6.6)") {
     CHECK(item_adaption_price(96, 100, 7) > 0);
 }
 
-TEST_CASE("The six sheet partners of stat_scale take the item tier of the creature's level (task 6.6)") {
+TEST_CASE("The six sheet partners of stat_scale take the item tier of the creature's level") {
     for (int n = 1; n <= 100; ++n) {
         CAPTURE(n);
         // the creature of level N is rated like a rarity-0 item of level N: the same factor as a mod item's stat scale
@@ -717,9 +719,9 @@ TEST_CASE("The six sheet partners of stat_scale take the item tier of the creatu
 }
 
 TEST_CASE("The equip gate compares the item's power with the character's level") {
-    // "Above the character's level": a level-50 character, a weapon of stored level 50 (power 72)
+    // above the character's level: a level-50 character, a weapon of stored level 50 (power 72)
     CHECK(!equip_level_ok(50, 50));
-    // "At the character's level": a level-50 character, a weapon of stored level 20 (power 49)
+    // at the character's level: a level-50 character, a weapon of stored level 20 (power 49)
     CHECK(equip_level_ok(20, 50));
     // stored 21 has power 51: refused at 50, accepted at 51
     CHECK(!equip_level_ok(21, 50));
@@ -742,7 +744,7 @@ TEST_CASE("The equip gate compares the item's power with the character's level")
 
 TEST_CASE("The pet gate compares the pet's level with the character's level") {
     CHECK(kPetItemType == 0x13);
-    // "The character's own pet": level 50 against level 50 (vanilla compares power 72 with power 72, and so does the mod's rule)
+    // the character's own pet: level 50 against level 50 (vanilla compares power 72 with power 72, and so does the mod's rule)
     CHECK(pet_equip_level_ok(50, 50));
     CHECK(!pet_equip_level_ok(51, 50));
     CHECK(pet_equip_level_ok(49, 50));
@@ -799,7 +801,7 @@ TEST_CASE("The bonus experience of a quest kill is a tenth of the zone level's x
         const int b = quest_bonus_xp(n);
         CHECK(std::abs(10 * b - xp_to_next(n)) <= 5);   // a tenth, to within the rounding
         CHECK(b >= 1);
-        CHECK(b <= 32767);                              // the quantity is a 16-bit word (ItemData+0x18)
+        CHECK(b <= 32767);                              // the quantity is a 16-bit word (the item's level word)
         if (n > 1) CHECK(b >= quest_bonus_xp(n - 1));   // higher zone level, more bonus
     }
     // On the killer's own level it is a tenth of a level; a zone below the killer pays less than that, one above pays more.
@@ -863,7 +865,7 @@ TEST_CASE("The first level in game, through the level-up rule") {
 TEST_CASE("The cap") {
     long long total = 0;
     for (int n = 1; n <= 99; ++n) total += xp_to_next(n);
-    CHECK(total == 118'224);   // the XP from level 1 to level 100 (about 118 thousand, design D3), summed from the table
+    CHECK(total == 118'224);   // the XP from level 1 to level 100 (about 118 thousand), summed from the table
     CHECK(apply_level_up(1, 3'000'000) == LevelUp{100, 0, 99});
     CHECK(apply_level_up(1, static_cast<int>(total)) == LevelUp{100, 0, 99});
     CHECK(apply_level_up(1, static_cast<int>(total) - 1) == LevelUp{99, xp_to_next(99) - 1, 98});
@@ -879,7 +881,7 @@ TEST_CASE("The level-up rule leaves levels outside 1-100 as the game holds them"
     // Vanilla guards `0 < level`: a level of 0 or below is not touched (clamp_level would turn it into 1).
     CHECK(apply_level_up(0, 5000) == LevelUp{0, 5000, 0});
     CHECK(apply_level_up(-3, 5000) == LevelUp{-3, 5000, 0});
-    // A vanilla pet's level above 100 keeps its number (task 4.5 clamps it), gains nothing, and has no XP left.
+    // A vanilla pet's level above 100 keeps its number (the game caps a pet at its owner's level), gains nothing, and has no XP left.
     CHECK(apply_level_up(600, 777) == LevelUp{600, 0, 0});
     CHECK(apply_level_up(101, 0) == LevelUp{101, 0, 0});
     // Negative XP is left as it is below the cap.
@@ -924,13 +926,13 @@ TEST_CASE("The XP bar never divides by 0") {
 
 TEST_CASE("The award line shows both ends and the HP beside the game's max HP") {
     CHECK(award_text(1000, 1, 0, 3, 80, 320.14f, 320.14f) ==
-          "level_rework: awarded 1000 XP: level 1 XP 0 -> level 3 XP 80, hp 320.1 of max 320.1");
+          "ascent: awarded 1000 XP: level 1 XP 0 -> level 3 XP 80, hp 320.1 of max 320.1");
 }
 
 TEST_CASE("Status of a new character") {
-    CHECK(status_text(1, 0) == "level_rework: level 1, XP 0, xp_to_next 26, level factor 0.00");
-    CHECK(status_text(51, 1234) == "level_rework: level 51, XP 1234, xp_to_next 809, level factor 0.50");
-    CHECK(status_text(100, 0) == "level_rework: level 100, XP 0, xp_to_next 0, level factor 0.99 (cap)");
+    CHECK(status_text(1, 0) == "ascent: level 1, XP 0, xp_to_next 26, level factor 0.00");
+    CHECK(status_text(51, 1234) == "ascent: level 51, XP 1234, xp_to_next 809, level factor 0.50");
+    CHECK(status_text(100, 0) == "ascent: level 100, XP 0, xp_to_next 0, level factor 0.99 (cap)");
     CHECK(status_text(105, 0).find("[outside 1-100: counted as 100]") != std::string::npos);
     CHECK(status_text(0, 0).find("[outside 1-100: counted as 1]") != std::string::npos);
 }
@@ -952,7 +954,7 @@ TEST_CASE("levels xp takes a whole number of XP") {
 TEST_CASE("The reported server version is not vanilla's, byte for byte") {
     CHECK(kProtocolVersion != 3u);
     CHECK(protocol_version_bytes(3u) == std::array<uint8_t, 4>{0x03, 0x00, 0x00, 0x00});
-    CHECK(protocol_version_bytes(kProtocolVersion) == std::array<uint8_t, 4>{0x01, 0x00, 0x4C, 0x4B});
+    CHECK(protocol_version_bytes(kProtocolVersion) == std::array<uint8_t, 4>{0x03, 0x00, 0x4C, 0x4B});
 }
 
 TEST_CASE("The refusal reply is the client's version reply, not vanilla's bare 3") {
@@ -989,13 +991,13 @@ TEST_CASE("The strength sites write old_float of the clamped level") {
     CHECK(strength_level(1e20f) == 1e20f);
 }
 
-TEST_CASE("A level-N creature has the strength of the vanilla level old(N) (spec scenarios of Strength by level)") {
+TEST_CASE("A level-N creature has the strength of the vanilla level old(N)") {
     // 2^(3*f(level)) is the max-HP level term: at the written level it is the vanilla term of old(N) to within 0.01%
     auto term = [](double level) { return std::pow(2.0, 3.0 * vanilla_factor(level)); };
     const double vanilla_21 = term(21.0), vanilla_1981 = term(1981.0);
-    CHECK(term(strength_level(51.0f)) == doctest::Approx(vanilla_21).epsilon(1e-4));       // "Level 51 equals vanilla level 21"
-    CHECK(term(strength_level(100.0f)) == doctest::Approx(vanilla_1981).epsilon(1e-4));    // "Level 100 equals vanilla level 1981"
-    // "Levels between vanilla powers": level 3 is strictly between vanilla levels 1 and 2 (powers 1 and 5)
+    CHECK(term(strength_level(51.0f)) == doctest::Approx(vanilla_21).epsilon(1e-4));       // level 51 equals vanilla level 21
+    CHECK(term(strength_level(100.0f)) == doctest::Approx(vanilla_1981).epsilon(1e-4));    // level 100 equals vanilla level 1981
+    // between vanilla powers: level 3 is strictly between vanilla levels 1 and 2 (powers 1 and 5)
     const double level3 = term(strength_level(3.0f));
     CHECK(level3 > term(1.0));
     CHECK(level3 < term(2.0));
@@ -1013,15 +1015,15 @@ TEST_CASE("The replaced creature_power returns the level, 1 to 100") {
     for (int n = 1; n <= 100; ++n) CHECK(vanilla_power_f32(old_float(n)) == creature_power_of(n));
 }
 
-TEST_CASE("Kill XP of a victim as the game holds it (the kill-XP hook of task 4.3)") {
-    // The spec scenarios, through the raw values the hook reads: Creature+0x190, +0x1A8, the appearance flags (+0x7E) and is_giant_creature.
-    CHECK(kill_xp_of_victim(1, 0, 0, false) == 1);        // "The first level in game": 26 of them make 26 XP
-    CHECK(kill_xp_of_victim(40, 4, 0, false) == 18);      // "A plus-four monster"
-    CHECK(kill_xp_of_victim(40, 0, 0, true) == 180);      // "A large kind"
-    CHECK(kill_xp_of_victim(40, 0, 0, false) == 9);       // "Everyone who fought": each player gets this
+TEST_CASE("Kill XP of a victim as the game holds it") {
+    // Through the raw values the hook reads: Creature+0x190, +0x1A8, the appearance flags (+0x7E) and is_giant_creature.
+    CHECK(kill_xp_of_victim(1, 0, 0, false) == 1);        // the first level in game: 26 of them make 26 XP
+    CHECK(kill_xp_of_victim(40, 4, 0, false) == 18);      // a plus-four monster
+    CHECK(kill_xp_of_victim(40, 0, 0, true) == 180);      // a large kind
+    CHECK(kill_xp_of_victim(40, 0, 0, false) == 9);       // everyone who fought: each player gets this
     // flag 0x200 pays x10 and flag 0x800 pays nothing, whatever else is set; other flag bits change nothing
     CHECK(kill_xp_of_victim(40, 0, 0x200, false) == 90);
-    CHECK(kill_xp_of_victim(40, 0, 0x200, true) == 1800);   // vanilla multiplies both factors, one after the other (task 3.1)
+    CHECK(kill_xp_of_victim(40, 0, 0x200, true) == 1800);   // vanilla multiplies both factors, one after the other
     CHECK(kill_xp_of_victim(40, 4, 0x800, true) == 0);
     CHECK(kill_xp_of_victim(40, 0, 0x800 | 0x200, false) == 0);
     CHECK(kill_xp_of_victim(40, 0, 0xFFFF & ~0x200 & ~0x800, false) == 9);
@@ -1043,7 +1045,7 @@ TEST_CASE("Kill XP of a victim as the game holds it (the kill-XP hook of task 4.
 
 TEST_CASE("The creature survey counts levels outside 1-100 and keeps a range per kind") {
     CreatureSurvey empty;
-    CHECK(empty.lines() == std::vector<std::string>{"level_rework: creatures: none"});
+    CHECK(empty.lines() == std::vector<std::string>{"ascent: creatures: none"});
 
     CreatureSurvey s;
     s.add(78, 29, 0);
@@ -1054,12 +1056,12 @@ TEST_CASE("The creature survey counts levels outside 1-100 and keeps a range per
     s.add(40, 0, 0);
     const std::vector<std::string> lines = s.lines();
     REQUIRE(lines.size() == 3);
-    CHECK(lines[0] == "level_rework: creatures: 6, levels 0 to 1261, 2 outside 1-100");
-    CHECK(lines[1] == "level_rework: creature type 40: 3, levels 0 to 1261, +p 0 to 4");   // ordered by entity type
-    CHECK(lines[2] == "level_rework: creature type 78: 3, levels 29 to 40, +p 0 to 2");
+    CHECK(lines[0] == "ascent: creatures: 6, levels 0 to 1261, 2 outside 1-100");
+    CHECK(lines[1] == "ascent: creature type 40: 3, levels 0 to 1261, +p 0 to 4");   // ordered by entity type
+    CHECK(lines[2] == "ascent: creature type 78: 3, levels 29 to 40, +p 0 to 2");
 }
 
-TEST_CASE("the save marker's key and value have the layout the game's map expects (task 7.2)") {
+TEST_CASE("the save marker's key and value have the layout the game's map expects") {
     const auto key = marker_key();
     REQUIRE(key.size() == 0x1C);
     uint32_t seed = 0, size = 0, capacity = 0;
@@ -1077,7 +1079,7 @@ TEST_CASE("the save marker's key and value have the layout the game's map expect
     for (std::size_t i = 5; i < 24; ++i) CHECK(value[i] == 0);
 }
 
-// ---- task 7.3: the marker scan reads an MSVC std::map built as the game builds it ----
+// ---- the marker scan reads an MSVC std::map built as the game builds it ----
 #if UINTPTR_MAX == 0xFFFFFFFFu
 namespace {
 struct FakeNode {
@@ -1112,7 +1114,7 @@ struct FakeMap {
 };
 }  // namespace
 
-TEST_CASE("scan_marker: none, ok and damaged on a map built as the game builds it (task 7.3)") {
+TEST_CASE("scan_marker: none, ok and damaged on a map built as the game builds it") {
     const auto good = marker_value();
     const uint32_t seed = kMarkerSeed;
     auto state = [](FakeMap& m) { return scan_marker(read_here, static_cast<uint32_t>(reinterpret_cast<uintptr_t>(&m.map_object))); };
@@ -1164,3 +1166,137 @@ TEST_CASE("scan_marker: none, ok and damaged on a map built as the game builds i
     }
 }
 #endif
+
+// the difficulty table: three difficulties and their numbers
+TEST_CASE("difficulty: the table") {
+    const struct { Difficulty d; float health, damage, stun, roll; } rows[] = {
+        {Difficulty::Normal, 1.00f, 1.00f, 1.00f, 1.00f},
+        {Difficulty::Hard, 2.00f, 1.495f, 0.70f, 1.00f},
+        {Difficulty::Treacherous, 3.00f, 1.69f, 0.70f, 0.80f},
+    };
+    for (const auto& r : rows) {
+        CHECK(health_multiplier(r.d) == r.health);
+        CHECK(damage_multiplier(r.d) == r.damage);
+        CHECK(stun_multiplier(r.d) == r.stun);
+        CHECK(roll_invuln_multiplier(r.d) == r.roll);
+    }
+}
+
+TEST_CASE("difficulty: who is scaled") {
+    CHECK_FALSE(difficulty_scales(kHostilePlayer));
+    CHECK_FALSE(difficulty_scales(kHostilePet));
+    for (int kind : {1, 2, 3, 4, 6}) CHECK(difficulty_scales(static_cast<uint8_t>(kind)));
+}
+
+TEST_CASE("difficulty: stun and roll") {
+    CHECK(scaled_stun(3000, Difficulty::Normal) == 3000);
+    CHECK(scaled_stun(3000, Difficulty::Hard) == 2100);
+    CHECK(scaled_stun(3000, Difficulty::Treacherous) == 2100);
+    CHECK(scaled_stun(0, Difficulty::Hard) == 0);
+    // shortened after the hit: at once, one 20 ms step later, and not at all
+    CHECK(shortened_stun_left(3000, 3000, Difficulty::Hard) == 2100);
+    CHECK(shortened_stun_left(3000, 2980, Difficulty::Hard) == 2080);
+    CHECK(shortened_stun_left(3000, 3000, Difficulty::Normal) == -1);
+    CHECK(shortened_stun_left(3000, 0, Difficulty::Hard) == -1);      // no stun was given
+    CHECK(shortened_stun_left(500, 3000, Difficulty::Hard) == -1);    // a longer stun stands
+    CHECK(shortened_stun_left(3000, 2100, Difficulty::Hard) == -1);   // already short
+    CHECK(shortened_stun_left(100, 20, Difficulty::Hard) == 0);
+    // the timer counts down from 600: a hit 500 ms into the roll finds 100 left
+    CHECK(roll_voids(100, Difficulty::Normal));
+    CHECK(roll_voids(100, Difficulty::Hard));
+    CHECK_FALSE(roll_voids(100, Difficulty::Treacherous));
+    CHECK(roll_voids(121, Difficulty::Treacherous));
+    CHECK_FALSE(roll_voids(120, Difficulty::Treacherous));
+    CHECK_FALSE(roll_voids(0, Difficulty::Normal));
+}
+
+TEST_CASE("difficulty: the stored text") {
+    for (Difficulty d : {Difficulty::Normal, Difficulty::Hard, Difficulty::Treacherous}) {
+        bool known = false;
+        CHECK(parse_difficulty(difficulty_name(d), &known) == d);
+        CHECK(known);
+    }
+    bool known = true;
+    CHECK(parse_difficulty("brutal", &known) == Difficulty::Normal);
+    CHECK_FALSE(known);
+    CHECK(parse_difficulty("") == Difficulty::Normal);
+    CHECK(parse_difficulty("hard\r\n") == Difficulty::Hard);
+}
+
+// giants' health: giants only, the share before the difficulty
+TEST_CASE("boss health: which creatures") {
+    for (uint32_t type : {107u, 108u, 109u, 111u, 112u, 113u, 114u, 115u, 116u, 117u, 118u, 119u}) CHECK(giant_kind(type));
+    for (uint32_t type : {0u, 101u, 106u, 110u, 120u}) CHECK_FALSE(giant_kind(type));
+    CHECK(creature_health_factor(1, 108, 2500.0f, 0.5f, Difficulty::Normal) == 0.5f);
+    CHECK(creature_health_factor(1, 108, 10000.0f, 0.5f, Difficulty::Normal) == 0.5f);   // tinted
+    CHECK(creature_health_factor(1, 108, 2500.0f, 0.5f, Difficulty::Hard) == doctest::Approx(1.0f));
+    CHECK(creature_health_factor(1, 108, 100.0f, 0.5f, Difficulty::Normal) == 1.0f);      // no large pool
+    CHECK(creature_health_factor(1, 106, 2500.0f, 0.5f, Difficulty::Normal) == 1.0f);     // not a giant kind
+    CHECK(creature_health_factor(1, 106, 100.0f, 0.5f, Difficulty::Hard) == 2.0f);
+    CHECK(creature_health_factor(0, 108, 2500.0f, 0.5f, Difficulty::Hard) == 1.0f);
+    CHECK(creature_health_factor(5, 108, 2500.0f, 0.5f, Difficulty::Hard) == 1.0f);
+}
+
+TEST_CASE("boss health: the option's range") {
+    CHECK(clamp_boss_health(0.5f) == 0.5f);
+    CHECK(clamp_boss_health(0.0f) == kBossHealthMin);
+    CHECK(clamp_boss_health(3.0f) == kBossHealthMax);
+    CHECK(clamp_boss_health(std::nanf("")) == kBossHealthMin);
+}
+
+TEST_CASE("recipes: which are rewritten") {
+    // Gear and consumables taught at level 2 up to the character's level.
+    for (const int type : {1, 3, 4, 5, 6, 7, 8, 9}) CHECK(ascent::recipe_needs_mod_level(type, 10, 10));
+    CHECK(ascent::recipe_needs_mod_level(3, 10, 20));
+    // Materials and other types keep their word.
+    for (const int type : {0, 2, 11, 12, 19}) CHECK_FALSE(ascent::recipe_needs_mod_level(type, 10, 10));
+    // Level 1, a level above the character and an already converted recipe stay.
+    CHECK_FALSE(ascent::recipe_needs_mod_level(1, 1, 10));
+    CHECK_FALSE(ascent::recipe_needs_mod_level(3, 11, 10));
+    CHECK_FALSE(ascent::recipe_needs_mod_level(3, 2010, 100));
+}
+
+TEST_CASE("recipes: a crafted item has the level learnt") {
+    for (const int n : {10, 20, 80, 100}) {
+        const long long word = ascent::item_stored_level(n);
+        CHECK(ascent::item_mod_level(word) == n);
+        CHECK(ascent::equip_level_ok(word, n));
+        CHECK_FALSE(ascent::recipe_needs_mod_level(3, word, n));
+    }
+}
+
+
+// the difficulty line leaves the per-world record, and every other line stays for its own mod
+namespace {
+bool take_difficulty(std::string_view name, std::string_view value, ascent_record::Option& out) {
+    bool known = false;
+    const Difficulty d = parse_difficulty(value, &known);
+    if (name != "difficulty" || !known) return false;
+    out = {"difficulty", difficulty_name(d)};
+    return true;
+}
+}  // namespace
+
+TEST_CASE("record: the difficulty is taken, the other lines stay as they were") {
+    std::string stored;
+    const auto store = [&](const ascent_record::Option& o) { stored += o.key + "=" + o.value + ";"; return true; };
+    CHECK(ascent_record::take_lines("difficulty = treacherous\r\nsleep_speed = 4\r\n# kept\r\n", take_difficulty, store) == "sleep_speed = 4\r\n# kept\r\n");
+    CHECK(stored == "difficulty=treacherous;");
+}
+
+TEST_CASE("record: the one-line form, and nothing left means no file") {
+    std::string stored;
+    const auto store = [&](const ascent_record::Option& o) { stored += o.value; return true; };
+    CHECK(ascent_record::take_lines("hard\r\n", take_difficulty, store).empty());
+    CHECK(stored == "hard");
+    CHECK(ascent_record::take_lines("difficulty = hard\n\n", take_difficulty, store).empty());
+}
+
+TEST_CASE("record: what cannot be understood or stored stays") {
+    int offered = 0;
+    const auto refuse = [&](const ascent_record::Option&) { ++offered; return false; };
+    CHECK(ascent_record::take_lines("brutal\n", take_difficulty, refuse) == "brutal\n");
+    CHECK(offered == 0);
+    CHECK(ascent_record::take_lines("difficulty = hard\nnonsense", take_difficulty, refuse) == "difficulty = hard\nnonsense");
+    CHECK(offered == 1);
+}

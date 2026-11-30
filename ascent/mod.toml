@@ -1,11 +1,12 @@
-id = "level_rework"
-name = "Level rework"
-version = "0.1.2"
+id = "ascent"
+name = "Ascent"
+version = "0.5.0"
 authors = ["Penchev"]
-kyubu = "^1.1"
+kyubu = "^1.6"
 gate = true
+replaces = ["level_rework"]
 sides = ["client", "server"]
 description = "The progression system reworked to be capped to levels 1 to 100"
 
 [native]
-common = "bin/level_rework.dll"
+common = "bin/ascent.dll"

@@ -1,0 +1,194 @@
+# Symbols of this mod for Server.exe. The loader takes the map whose `build` matches the running executable, so this file and
+# `ascent.toml` (Cube.exe) use the same names. Each address is the twin of the Cube.exe site of the same name (shown in the note).
+#
+# Not here, on purpose:
+# - the adaption, the character sheet, the pet item box and `quest bonus` UI sites: Server.exe has no such code;
+# - the four sites of `item_regeneration` (Cube.exe stat_item_site_12 to 14 and stat_eighth_site_2): Server.exe has no twin
+#   (stat_scale has 12 callers there, Cube.exe has 29);
+# - the version store and compare: the loader's join gate owns both.
+build = "server-0x51EA94D5"
+
+[[symbol]]
+name = "ascent:stat_item_site_07"
+address = 0x413A59
+signature = "D9 5D F8 F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "Server.exe twin of Cube.exe 0x4C6B39. return address of a call to stat_scale for an item stat"
+
+[[symbol]]
+name = "ascent:stat_item_site_08"
+address = 0x413C24
+signature = "D9 5D FC F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "Server.exe twin of Cube.exe 0x4C6E54. return address of a call to stat_scale for an item stat"
+
+[[symbol]]
+name = "ascent:stat_item_site_09"
+address = 0x413C5E
+signature = "D9 5D FC F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "Server.exe twin of Cube.exe 0x4C6E8E. return address of a call to stat_scale for an item stat"
+
+[[symbol]]
+name = "ascent:stat_item_site_10"
+address = 0x413C98
+signature = "D9 5D FC F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "Server.exe twin of Cube.exe 0x4C6EC8. return address of a call to stat_scale for an item stat"
+
+[[symbol]]
+name = "ascent:stat_item_site_11"
+address = 0x413DBB
+signature = "D9 5D F4 F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "Server.exe twin of Cube.exe 0x4C718B. return address of a call to stat_scale for an item stat"
+
+[[symbol]]
+name = "ascent:stat_item_site_15"
+address = 0x4142FD
+signature = "D9 5D F8 F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "Server.exe twin of Cube.exe 0x4C7B8D. return address of a call to stat_scale for an item stat"
+
+[[symbol]]
+name = "ascent:stat_item_site_16"
+address = 0x4145B3
+signature = "D9 5D FC F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "Server.exe twin of Cube.exe 0x4C7FC3. return address of a call to stat_scale for an item stat"
+
+[[symbol]]
+name = "ascent:stat_item_site_17"
+address = 0x4145F1
+signature = "D9 5D FC F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "Server.exe twin of Cube.exe 0x4C8001. return address of a call to stat_scale for an item stat"
+
+[[symbol]]
+name = "ascent:stat_item_site_18"
+address = 0x41462F
+signature = "D9 5D FC F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "Server.exe twin of Cube.exe 0x4C803F. return address of a call to stat_scale for an item stat"
+
+[[symbol]]
+name = "ascent:stat_item_site_19"
+address = 0x41469F
+signature = "D9 5D FC F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "Server.exe twin of Cube.exe 0x4C80AF. return address of a call to stat_scale for an item stat"
+
+[[symbol]]
+name = "ascent:stat_item_site_20"
+address = 0x4146DD
+signature = "D9 5D FC F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "Server.exe twin of Cube.exe 0x4C80ED. return address of a call to stat_scale for an item stat"
+
+[[symbol]]
+name = "ascent:stat_eighth_site_1"
+address = 0x413BAC
+signature = "D9 5D F4 F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "Server.exe twin of Cube.exe 0x4C6C8C. return address of a call to stat_scale_eighth for an item stat"
+
+[[symbol]]
+name = "ascent:stat_eighth_site_3"
+address = 0x414431
+signature = "D9 5D F4 F3 0F 10"
+convention = "cdecl"
+status = "candidate"
+notes = "Server.exe twin of Cube.exe 0x4C7CE1. return address of a call to stat_scale_eighth for an item stat"
+
+# The server's version compare is the loader's (Net::acceptVersionSite, the join gate).
+# The reply to a refused client. Vanilla sends a bare 3 (the 4-byte `mov [ebp-0x198], 3`, imm32 at 0x425775,
+# the length 4 pushed at 0x42570E), which the client shows as "Connection error". The client's own "different version" branch wants a 17
+# and then the server's version. The mod patches the imm32 to 17 and, in a mid hook at 0x425767 (`lea eax,[ebp-0x198]`, before the send's
+# buffer is pushed), raises the send length on the stack to 8 and writes its own version into the next dword, [ebp-0x194].
+[[symbol]]
+name = "ascent:protocol_refusal_reply"
+address = 0x425775
+signature = "03 00 00 00 E8"
+convention = "cdecl"
+status = "candidate"
+notes = "imm32 of `mov dword [ebp-0x198], 3` in server_accept_loop: the reply to a client of the wrong version. The mod makes it 17, the client's 'different version' reply"
+
+[[symbol]]
+name = "ascent:protocol_refusal_send"
+address = 0x425767
+signature = "8D 85 68 FE FF FF 50 53 C7 85"
+convention = "cdecl"
+status = "candidate"
+notes = "lea eax,[ebp-0x198] before the refusal's send: [esp] is the length 4 and [esp+4] the flags 0 pushed at 0x42570C. The mod raises the length to 8 here"
+
+[[symbol]]
+name = "ascent:crt_rand_import"
+address = 0x5582F4
+kind = "global"
+status = "candidate"
+type = "int (__cdecl**)(void)"
+notes = "import slot of msvcr110!rand, the game's own generator: item_level_reroll (0x414470) calls it at 0x414534. Twin of Cube.exe's 0x6FC468"
+
+# The worn gear of a Spawn: the function that gives each of a Spawn's nine worn items the Spawn's own level (+0x34). The mod's hook lets it run,
+# then writes `2000 + N` over the words it wrote.
+[[symbol]]
+name = "ascent:spawn_equipment"
+address = 0x4FB480
+signature = "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 83 EC 0C 53 56 57 A1 ?? ?? ?? ?? 33 C5 50 8D 45 F4 64 A3 00 00 00 00 8B 7D 08 0F B7 4F 7A F6 C1 40 0F 85"
+convention = "thiscall"
+status = "candidate"
+notes = "Server.exe twin of Cube.exe 0x5C7730. Same Spawn layout, same nine slots"
+
+# The dodge roll: the five places where a hit is voided because the target is rolling.
+
+[[symbol]]
+name = "ascent:roll_check_blast"
+address = 0x534F98
+signature = "83 BE 28 01 00 00 00 0F 85"
+convention = "cdecl"
+status = "candidate"
+notes = "`cmp [target+0x128], 0` (roll time, 7 bytes) in the death blast of cube::World::update; ESI = the target, then a branch on ZF. The mod calls a stub in its place. Twin 0x60F1D8"
+
+[[symbol]]
+name = "ascent:roll_check_melee"
+address = 0x53A1D7
+signature = "83 BE 28 01 00 00 00 74"
+convention = "cdecl"
+status = "candidate"
+notes = "`cmp [target+0x128], 0` (roll time, 7 bytes) in the melee sweep of cube::World::update; ESI = the target, then a branch on ZF. The mod calls a stub in its place. Twin 0x614417"
+
+[[symbol]]
+name = "ascent:roll_check_strike"
+address = 0x53C08A
+signature = "83 BE 28 01 00 00 00 0F 85"
+convention = "cdecl"
+status = "candidate"
+notes = "`cmp [target+0x128], 0` (roll time, 7 bytes) in the second sweep of cube::World::update; ESI = the target, then a branch on ZF. The mod calls a stub in its place. Twin 0x6162CA"
+
+[[symbol]]
+name = "ascent:roll_check_shot_a"
+address = 0x547705
+signature = "83 B8 28 01 00 00 00 74"
+convention = "cdecl"
+status = "candidate"
+notes = "`cmp [target+0x128], 0` (roll time, 7 bytes) in a projectile path of cube::World::update; EAX = the target, then a branch on ZF. The mod calls a stub in its place. Twin 0x621945"
+
+[[symbol]]
+name = "ascent:roll_check_shot_b"
+address = 0x548645
+signature = "83 B8 28 01 00 00 00 74"
+convention = "cdecl"
+status = "candidate"
+notes = "`cmp [target+0x128], 0` (roll time, 7 bytes) in the other projectile path of cube::World::update; EAX = the target, then a branch on ZF. The mod calls a stub in its place. Twin 0x622885"

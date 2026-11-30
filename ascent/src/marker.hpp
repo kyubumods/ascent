@@ -1,19 +1,19 @@
-// The save marker of a character made with level_rework (design D6). No game access: this builds the bytes the mod
-// hands to the game's per-world position map. The reader of the saved form is tests/tools/charflag_reader.py.
+// The save marker of a character made with ascent. No game access: this builds the bytes the mod
+// hands to the game's per-world position map. Kyubu's tests/tools/charflag.py reads the saved form.
 #pragma once
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace level_rework {
+namespace ascent {
 
 constexpr uint32_t kMarkerSeed = 0x4B4C5631;   // b"1VLK" little-endian
 constexpr char kMarkerName[] = "kyubu-levels";
 constexpr std::size_t kMarkerNameLength = sizeof kMarkerName - 1;
 constexpr uint32_t kMarkerFormat = 1;
 
-// The map key of character_world_map_index (0x44B9F0): a u32 seed, then an MSVC std::string (buffer at +0, size at +0x10, capacity at
+// The map key of character_world_map_index: a u32 seed, then an MSVC std::string (buffer at +0, size at +0x10, capacity at
 // +0x14 of the string). The name is shorter than 16 characters, so it sits in the string's own buffer and the game copies the key
 // into the map node without help from the mod.
 constexpr std::size_t kKeySize = 0x1C;
@@ -40,4 +40,4 @@ inline std::array<uint8_t, kValueSize> marker_value() {
     return value;
 }
 
-}  // namespace level_rework
+}  // namespace ascent
